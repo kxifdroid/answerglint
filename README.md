@@ -60,6 +60,12 @@ npm run dev
 
 Open [localhost:3000](http://localhost:3000) and sign in. The default database is `data/genos.sqlite3`. For optional telemetry, trusted service access, and admin configuration, see [.env.example](.env.example).
 
+## Vercel with Supabase Postgres
+
+Connect a dedicated Supabase database to the Vercel project. Run [the initial Postgres migration](supabase/migrations/0001_answerglint.sql) once in the Supabase SQL Editor. It creates the private `answerglint` schema in a transaction. Existing SQLite records require a separate data import.
+
+Set the server-side `POSTGRES_URL` in Vercel to the Supabase transaction pooler URI (port 6543) with TLS enabled. Keep the Firebase configuration for sign-in. Redeploy after setting the variable. For a preview, use a separate Supabase project or database branch. Local development without `POSTGRES_URL` continues to use SQLite.
+
 ## How it works
 
 | Layer | Role |

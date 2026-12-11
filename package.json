@@ -39,7 +39,8 @@
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "recharts": "^3.9.1",
-    "zod": "^4.4.3"
+    "zod": "^4.4.3",
+    "postgres": "3.4.7"
   },
   "devDependencies": {
     "@types/node": "25.9.1",
