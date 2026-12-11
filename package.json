@@ -10,6 +10,7 @@
   },
   "scripts": {
     "dev": "next dev",
+    "eval": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON evals/run.ts",
     "dev:clean": "node scripts/dev-clean.mjs",
     "dev:port": "next dev -p 3001",
     "health": "node scripts/health-check.mjs",
