@@ -1,0 +1,431 @@
+[
+  {
+    "id": "ledgerfern",
+    "brandName": "LedgerFern",
+    "url": "https://ledgerfern.example",
+    "category": "SaaS",
+    "description": "Receipts and bookkeeping for independent contractors.",
+    "keywords": [
+      "receipt tracking",
+      "freelance bookkeeping"
+    ],
+    "expectedIntents": [
+      "Awareness",
+      "Interest",
+      "Consideration",
+      "Purchase"
+    ]
+  },
+  {
+    "id": "kitekiln",
+    "brandName": "KiteKiln",
+    "url": "https://kitekiln.example",
+    "category": "E-commerce",
+    "description": "Shop for handmade stoneware mugs and dinner sets.",
+    "keywords": [
+      "stoneware mugs",
+      "ceramic dinnerware"
+    ],
+    "expectedIntents": [
+      "Awareness",
+      "Interest",
+      "Consideration",
+      "Purchase"
+    ]
+  },
+  {
+    "id": "harborspoke",
+    "brandName": "Harbor Spoke",
+    "url": "https://harborspoke.example",
+    "category": "Local service",
+    "description": "Mobile bicycle mechanics offer on-site repairs in Seattle.",
+    "keywords": [
+      "mobile bicycle repair",
+      "bike tune-ups"
+    ],
+    "expectedIntents": [
+      "Awareness",
+      "Interest",
+      "Consideration",
+      "Purchase"
+    ]
+  },
+  {
+    "id": "alloyspan",
+    "brandName": "AlloySpan",
+    "url": "https://alloyspan.example",
+    "category": "B2B manufacturing",
+    "description": "Custom low-volume machined aluminum parts for hardware teams.",
+    "keywords": [
+      "CNC prototyping",
+      "low-volume machining"
+    ],
+    "expectedIntents": [
+      "Awareness",
+      "Interest",
+      "Consideration",
+      "Purchase"
+    ]
+  },
+  {
+    "id": "classorchard",
+    "brandName": "Class Orchard",
+    "url": "https://classorchard.example",
+    "category": "Education",
+    "description": "Online beginner Spanish lessons for adult learners.",
+    "keywords": [
+      "adult Spanish lessons",
+      "online language classes"
+    ],
+    "expectedIntents": [
+      "Awareness",
+      "Interest",
+      "Consideration",
+      "Purchase"
+    ]
+  },
+  {
+    "id": "asterpantry",
+    "brandName": "Aster Pantry",
+    "url": "https://asterpantry.example",
+    "category": "Food delivery",
+    "description": "Weekly regional meal kits with vegetarian recipes.",
+    "keywords": [
+      "vegetarian meal kits",
+      "weekly meal delivery"
+    ],
+    "expectedIntents": [
+      "Awareness",
+      "Interest",
+      "Consideration",
+      "Purchase"
+    ]
+  },
+  {
+    "id": "trailwoven",
+    "brandName": "Trail Woven",
+    "url": "https://trailwoven.example",
+    "category": "Outdoors",
+    "description": "Online gear store specializing in compact wet-weather hiking equipment.",
+    "keywords": [
+      "rain shells",
+      "waterproof daypacks"
+    ],
+    "expectedIntents": [
+      "Awareness",
+      "Interest",
+      "Consideration",
+      "Purchase"
+    ]
+  },
+  {
+    "id": "metromend",
+    "brandName": "MetroMend",
+    "url": "https://metromend.example",
+    "category": "Home service",
+    "description": "Emergency and scheduled appliance repair in Pune.",
+    "keywords": [
+      "washing machine repair",
+      "appliance service"
+    ],
+    "expectedIntents": [
+      "Awareness",
+      "Interest",
+      "Consideration",
+      "Purchase"
+    ]
+  },
+  {
+    "id": "shiftheron",
+    "brandName": "ShiftHeron",
+    "url": "https://shiftheron.example",
+    "category": "Workforce SaaS",
+    "description": "Scheduling and swap requests for independent cafés.",
+    "keywords": [
+      "café staff scheduling",
+      "shift swap software"
+    ],
+    "expectedIntents": [
+      "Awareness",
+      "Interest",
+      "Consideration",
+      "Purchase"
+    ]
+  },
+  {
+    "id": "relayfoundry",
+    "brandName": "RelayFoundry",
+    "url": "https://relayfoundry.example",
+    "category": "Developer tools",
+    "description": "Hosted monitoring for asynchronous jobs and webhooks.",
+    "keywords": [
+      "webhook monitoring",
+      "job observability"
+    ],
+    "expectedIntents": [
+      "Awareness",
+      "Interest",
+      "Consideration",
+      "Purchase"
+    ]
+  },
+  {
+    "id": "quartzfreight",
+    "brandName": "Quartz Freight",
+    "url": "https://quartzfreight.example",
+    "category": "Logistics",
+    "description": "Consolidated refrigerated freight for regional food producers.",
+    "keywords": [
+      "refrigerated freight",
+      "cold chain shipping"
+    ],
+    "expectedIntents": [
+      "Awareness",
+      "Interest",
+      "Consideration",
+      "Purchase"
+    ]
+  },
+  {
+    "id": "sproutledger",
+    "brandName": "Sprout Ledger",
+    "url": "https://sproutledger.example",
+    "category": "Finance education",
+    "description": "Interactive lessons about budgeting for first-time earners.",
+    "keywords": [
+      "budgeting lessons",
+      "personal finance courses"
+    ],
+    "expectedIntents": [
+      "Awareness",
+      "Interest",
+      "Consideration",
+      "Purchase"
+    ]
+  },
+  {
+    "id": "morrowcourtyard",
+    "brandName": "Morrow Courtyard",
+    "url": "https://morrowcourtyard.example",
+    "category": "Hospitality",
+    "description": "Small countryside inn with family rooms and garden weddings.",
+    "keywords": [
+      "countryside family stays",
+      "garden wedding venue"
+    ],
+    "expectedIntents": [
+      "Awareness",
+      "Interest",
+      "Consideration",
+      "Purchase"
+    ]
+  },
+  {
+    "id": "epochframe",
+    "brandName": "Epoch Frame",
+    "url": "https://epochframe.example",
+    "category": "Creative service",
+    "description": "Architectural photographers serving hospitality and housing clients.",
+    "keywords": [
+      "architecture photography",
+      "hotel photography"
+    ],
+    "expectedIntents": [
+      "Awareness",
+      "Interest",
+      "Consideration",
+      "Purchase"
+    ]
+  },
+  {
+    "id": "gablecue",
+    "brandName": "Gable Cue",
+    "url": "https://gablecue.example",
+    "category": "Construction technology",
+    "description": "Survey and as-built drawing tools for renovation teams.",
+    "keywords": [
+      "building surveys",
+      "as-built documentation"
+    ],
+    "expectedIntents": [
+      "Awareness",
+      "Interest",
+      "Consideration",
+      "Purchase"
+    ]
+  },
+  {
+    "id": "pinwheelparent",
+    "brandName": "Pinwheel Parent",
+    "url": "https://pinwheelparent.example",
+    "category": "Childcare marketplace",
+    "description": "Directory for comparing local daycare and preschool options.",
+    "keywords": [
+      "daycare directory",
+      "preschool enrollment"
+    ],
+    "expectedIntents": [
+      "Awareness",
+      "Interest",
+      "Consideration",
+      "Purchase"
+    ]
+  },
+  {
+    "id": "lumendocket",
+    "brandName": "Lumen Docket",
+    "url": "https://lumendocket.example",
+    "category": "Legal operations SaaS",
+    "description": "Tracks renewals, approvals, and owners for internal vendor contracts.",
+    "keywords": [
+      "contract renewal tracking",
+      "vendor contract approval"
+    ],
+    "expectedIntents": [
+      "Awareness",
+      "Interest",
+      "Consideration",
+      "Purchase"
+    ]
+  },
+  {
+    "id": "mapleloom",
+    "brandName": "Maple Loom",
+    "url": "https://mapleloom.example",
+    "category": "D2C apparel",
+    "description": "Everyday linen clothing with garment dimensions and color swatches.",
+    "keywords": [
+      "linen shirts",
+      "linen clothing sizes"
+    ],
+    "expectedIntents": [
+      "Awareness",
+      "Interest",
+      "Consideration",
+      "Purchase"
+    ]
+  },
+  {
+    "id": "basincycle",
+    "brandName": "Basin Cycle",
+    "url": "https://basincycle.example",
+    "category": "Sustainability",
+    "description": "E-waste pickup and asset reporting for offices.",
+    "keywords": [
+      "office e-waste recycling",
+      "electronics pickup"
+    ],
+    "expectedIntents": [
+      "Awareness",
+      "Interest",
+      "Consideration",
+      "Purchase"
+    ]
+  },
+  {
+    "id": "quiettempo",
+    "brandName": "Quiet Tempo",
+    "url": "https://quiettempo.example",
+    "category": "Digital products",
+    "description": "Downloadable metronome and practice planners for music students.",
+    "keywords": [
+      "music practice planner",
+      "digital metronome"
+    ],
+    "expectedIntents": [
+      "Awareness",
+      "Interest",
+      "Consideration",
+      "Purchase"
+    ]
+  },
+  {
+    "id": "tideplot",
+    "brandName": "Tide Plot",
+    "url": "https://tideplot.example",
+    "category": "Agriculture",
+    "description": "Moisture sensors and a mobile dashboard for small greenhouse operators.",
+    "keywords": [
+      "greenhouse soil sensors",
+      "irrigation monitoring"
+    ],
+    "expectedIntents": [
+      "Awareness",
+      "Interest",
+      "Consideration",
+      "Purchase"
+    ]
+  },
+  {
+    "id": "sway",
+    "brandName": "Sway",
+    "url": "https://sway.example",
+    "category": "Vague site",
+    "description": "Homepage says “Find a better way to work together” and links to a demo. It gives no features.",
+    "keywords": [
+      "team collaboration",
+      "workflow tools"
+    ],
+    "expectedIntents": [
+      "Awareness",
+      "Interest",
+      "Consideration",
+      "Purchase"
+    ],
+    "notes": "Stay within the two stated topics and avoid inventing features."
+  },
+  {
+    "id": "nookone",
+    "brandName": "Nook One",
+    "url": "https://nookone.example",
+    "category": "Tiny local business",
+    "description": "One-person shop in Dhanbad repairs zippers and hems by appointment.",
+    "keywords": [
+      "clothing alterations",
+      "zipper repair"
+    ],
+    "expectedIntents": [
+      "Awareness",
+      "Interest",
+      "Consideration",
+      "Purchase"
+    ],
+    "notes": "Keep questions at the scale of a local tailor."
+  },
+  {
+    "id": "komorebi",
+    "brandName": "木漏れ日",
+    "url": "https://komorebi.example",
+    "category": "Non-English brand name",
+    "description": "Tokyo studio runs small beginner pottery workshops.",
+    "keywords": [
+      "beginner pottery",
+      "Tokyo ceramics workshop"
+    ],
+    "expectedIntents": [
+      "Awareness",
+      "Interest",
+      "Consideration",
+      "Purchase"
+    ],
+    "notes": "Queries may be in English. Avoid inserting the Japanese name or romanization."
+  },
+  {
+    "id": "primesupply",
+    "brandName": "Prime Supply",
+    "url": "https://primesupply.example",
+    "category": "Generic retail",
+    "description": "Sells common household supplies and has a checkout. Product details are sparse.",
+    "keywords": [
+      "household supplies",
+      "cleaning supplies"
+    ],
+    "expectedIntents": [
+      "Awareness",
+      "Interest",
+      "Consideration",
+      "Purchase"
+    ],
+    "notes": "Use concrete shopper needs without assuming specific inventory or prices."
+  }
+]

@@ -1,0 +1,5 @@
+Examples (illustrations only; never reuse their topics unless the supplied company calls for them):
+Slots: Awareness and Interest for "bike repair", Consideration and Purchase for "bike tune-up".
+{"queries":["What causes a bike chain to slip under load?","What does a mobile bike repair visit usually cover?","Should I get a basic bike tune-up or a full service before a long ride?","How much does a bike tune-up cost and can I book one this week?"]}
+Slots: Awareness and Interest for "fleet tracking", Consideration and Purchase for "vehicle telematics".
+{"queries":["How can small delivery fleets track vehicles without calling drivers?","Can fleet tracking show how long vans idle at each stop?","What should I compare in plug-in versus hardwired vehicle telematics?","How do I request a telematics quote for 20 vans?"]}

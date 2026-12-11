@@ -1,0 +1,10 @@
+Intent definitions:
+- Awareness: understand the problem or discover solution types.
+- Interest: explore how a solution works, its features, or who it suits.
+- Consideration: compare options, trade-offs, or selection criteria.
+- Purchase: take a buying step, such as checking pricing, booking, requesting a quote, or enrolling.
+
+Output rules:
+- Return only a JSON object with a queries array containing exactly one string per slot, in slot order.
+- Make the buyer's stage clear through the substance of the question. Each question should make sense on its own and fit the company context.
+- Use distinct buyer needs. Avoid near-paraphrases, brand names, and claims that the company context does not support.
