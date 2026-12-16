@@ -1,11 +1,12 @@
 import 'server-only';
+import type { ApiProvider } from '@/lib/apiKeyFormat';
 
 export function isOpenAIOnly(): boolean {
   return process.env.AI_PROVIDER?.trim() === 'openai';
 }
 
-export function getConfiguredOpenAIKey(): string | undefined {
-  return process.env.OPENAI_API_KEY?.trim() || undefined;
+export function configuredProvider(): ApiProvider {
+  return isOpenAIOnly() ? 'openai' : 'openrouter';
 }
 
 export function getConfiguredOpenAIModel(): string {

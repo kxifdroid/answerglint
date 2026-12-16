@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { CompanyInfo } from '@/lib/get-company-info';
 import { getFirebaseIdTokenWithRetry } from '@/utils/getFirebaseToken';
-import { getOpenRouterHeaders } from '@/lib/openRouterKey';
+import { useApiKey } from '@/context/ApiKeyContext';
 import { useAuthContext } from '@/context/AuthContext';
 
 interface CompanyInfoState {
@@ -22,6 +22,7 @@ interface UseCompanyInfoReturn {
 
 export function useCompanyInfo(): UseCompanyInfoReturn {
   const { refreshUserProfile } = useAuthContext();
+  const { requestHeaders } = useApiKey();
   const [companyState, setCompanyState] = useState<CompanyInfoState>({
     loading: false,
     result: null,
@@ -47,10 +48,11 @@ export function useCompanyInfo(): UseCompanyInfoReturn {
 
       const response = await fetch('/api/get-company-info', {
         method: 'POST',
+        redirect: 'error',
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${idToken}`,
-          ...getOpenRouterHeaders(),
+          ...requestHeaders(),
         },
         body: JSON.stringify({ domain, clientRequestId }),
       });

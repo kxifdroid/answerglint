@@ -1,4 +1,5 @@
-'use client'
+'use client';
+import { ManageApiKey } from '@/context/ApiKeyContext';
 import signIn from "@/firebase/auth/signIn";
 import googleSignIn, { getGoogleSignInErrorMessage } from "@/firebase/auth/googleSignIn";
 import { useRouter } from 'next/navigation';
@@ -72,6 +73,7 @@ function Page(): React.ReactElement {
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center bg-background px-4 py-10">
+      <div className="absolute right-4 top-3"><ManageApiKey /></div>
       <div className="w-full max-w-xs">
         <BrandWordmark className="mx-auto mb-6 w-56 max-w-full" />
         <form onSubmit={handleForm} className="mb-4 rounded-xl border border-border bg-card px-8 pb-8 pt-6 shadow-md">

@@ -5,22 +5,13 @@ import { getAuth, onAuthStateChanged, type User } from 'firebase/auth';
 import firebaseApp from '@/firebase/config';
 import type { UserProfile } from '@/types/userProfile';
 import signOut from '@/firebase/auth/signOut';
-import {
-  getStoredOpenRouterKey,
-  OPENROUTER_KEY_HEADER,
-  removeStoredOpenRouterKey,
-  storeOpenRouterKey,
-} from '@/lib/openRouterKey';
+import { useApiKey } from '@/context/ApiKeyContext';
 
 interface AuthContextType {
   user: User | null;
   userProfile: UserProfile | null;
-  openRouterKey: string | null;
-  openAIOnly: boolean;
   loading: boolean;
   profileError: Error | null;
-  saveOpenRouterKey: (key: string) => Promise<void>;
-  clearOpenRouterKey: () => void;
   refreshUserProfile: () => Promise<void>;
   retryProfileLoad: () => Promise<void>;
 }
@@ -67,44 +58,14 @@ async function loadOrCreateProfile(user: User): Promise<UserProfile> {
   }
 }
 
-export function AuthContextProvider({ children, openAIOnly }: { children: React.ReactNode; openAIOnly: boolean }): React.ReactElement {
+export function AuthContextProvider({ children }: { children: React.ReactNode }): React.ReactElement {
   const [user, setUser] = useState<User | null>(null);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
-  const [openRouterKey, setOpenRouterKey] = useState<string | null>(null);
+  const { remove } = useApiKey();
   const [loading, setLoading] = useState(true);
   const [profileError, setProfileError] = useState<Error | null>(null);
   const authSequenceRef = useRef(0);
   const userRef = useRef<User | null>(null);
-
-  const saveOpenRouterKey = useCallback(async (key: string) => {
-    const activeUser = userRef.current;
-    if (!activeUser) {
-      throw new Error('Sign in again before adding an OpenRouter API key.');
-    }
-
-    const idToken = await activeUser.getIdToken();
-    const response = await fetch('/api/openrouter/key', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${idToken}`,
-        [OPENROUTER_KEY_HEADER]: key.trim(),
-      },
-      cache: 'no-store',
-    });
-    const payload = await response.json().catch(() => null);
-    if (!response.ok || payload?.valid !== true) {
-      throw new Error(payload?.error || 'OpenRouter could not verify this API key.');
-    }
-    if (userRef.current?.uid !== activeUser.uid) {
-      throw new Error('Your sign-in changed while the key was being verified. Please try again.');
-    }
-    setOpenRouterKey(storeOpenRouterKey(key));
-  }, []);
-
-  const clearOpenRouterKey = useCallback(() => {
-    removeStoredOpenRouterKey();
-    setOpenRouterKey(null);
-  }, []);
 
   const refreshUserProfile = useCallback(async () => {
     const activeUser = userRef.current;
@@ -137,27 +98,21 @@ export function AuthContextProvider({ children, openAIOnly }: { children: React.
     const unsubscribe = onAuthStateChanged(auth, async (nextUser) => {
       const sequence = ++authSequenceRef.current;
       const previousUid = userRef.current?.uid;
-      const switchedAccounts = Boolean(
-        previousUid && nextUser?.uid && previousUid !== nextUser.uid
-      );
       userRef.current = nextUser;
       setUser(nextUser);
       setUserProfile(null);
       setProfileError(null);
 
-      if (switchedAccounts) {
-        removeStoredOpenRouterKey();
-        setOpenRouterKey(null);
+      if (previousUid && previousUid !== nextUser?.uid) {
+        remove();
+        return;
       }
 
       if (!nextUser) {
-        removeStoredOpenRouterKey();
-        setOpenRouterKey(null);
         setLoading(false);
         return;
       }
 
-      setOpenRouterKey(getStoredOpenRouterKey());
       setLoading(true);
       try {
         const profile = await loadOrCreateProfile(nextUser);
@@ -177,28 +132,20 @@ export function AuthContextProvider({ children, openAIOnly }: { children: React.
       authSequenceRef.current += 1;
       unsubscribe();
     };
-  }, []);
+  }, [remove]);
 
   const value = useMemo<AuthContextType>(() => ({
     user,
     userProfile,
-    openRouterKey,
-    openAIOnly,
     loading,
     profileError,
-    saveOpenRouterKey,
-    clearOpenRouterKey,
     refreshUserProfile,
     retryProfileLoad,
   }), [
     user,
     userProfile,
-    openRouterKey,
-    openAIOnly,
     loading,
     profileError,
-    saveOpenRouterKey,
-    clearOpenRouterKey,
     refreshUserProfile,
     retryProfileLoad,
   ]);

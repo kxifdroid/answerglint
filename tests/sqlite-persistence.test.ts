@@ -40,6 +40,9 @@ beforeAll(async () => {
 });
 
 afterAll(() => {
+  // Release the SQLite file lock before removing the fixture on Windows.
+  globalThis.__genosSQLiteState?.database.close();
+  globalThis.__genosSQLiteState = undefined;
   fs.rmSync(tempDirectory, { recursive: true, force: true });
 });
 

@@ -65,7 +65,7 @@ export default function ProcessQueriesButton({
     [getScopedQueries, targetBrand],
   );
 
-  const { job, status, message, processing, isSubmitting, startJob, cancelJob } =
+  const { job, status, message, processing, isSubmitting, startJob, resumeJob, cancelJob } =
     useReprocessingJob(targetBrandId, {
       onStart,
       onQueryStart,
@@ -90,6 +90,15 @@ export default function ProcessQueriesButton({
     }
     if (!targetBrand) {
       setLocalError('No brand selected');
+      return;
+    }
+
+    if (job?.needsResume) {
+      try {
+        await resumeJob();
+      } catch (error) {
+        showError('Could not resume analysis', error instanceof Error ? error.message : 'Please try again.');
+      }
       return;
     }
 
@@ -278,12 +287,12 @@ export default function ProcessQueriesButton({
       <div className="flex items-center space-x-2">
         <button
           onClick={handleProcessQueries}
-          disabled={processing || isSubmitting || !user || !hasEnoughCredits}
+          disabled={isSubmitting || !user || (!job?.needsResume && (processing || !hasEnoughCredits))}
           className={`
             ${baseStyles}
             ${variantStyles[variant]}
             ${sizeStyles[size]}
-            ${statusStyles[displayStatus]}
+            ${job?.needsResume ? 'bg-primary text-primary-foreground cursor-pointer' : statusStyles[displayStatus]}
             ${className}
           `}
           title={
@@ -317,7 +326,9 @@ export default function ProcessQueriesButton({
 
       {processing && (
         <p className="text-xs text-success mt-1 font-medium text-center">
-          Processing continues on the server if you leave this page.
+          {job?.needsResume
+            ? 'Analysis paused. Resume uses your current API key for remaining queries.'
+            : 'Processing continues on the server if you leave this page.'}
         </p>
       )}
 

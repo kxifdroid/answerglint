@@ -1,4 +1,5 @@
-import { BaseAPIProvider } from './base-provider';
+import { BaseAPIProvider, ProviderHttpError } from './base-provider';
+import { safeProviderFailure } from './failures';
 import { APIResponse, ProviderConfig, ChatGPTSearchRequest, NormalizedCitation, parseDomain } from './types';
 import OpenAI from 'openai';
 import type { Response as OpenAIResponse, ResponseFormatTextJSONSchemaConfig, ResponseUsage } from 'openai/resources/responses/responses';
@@ -39,9 +40,15 @@ export class ChatGPTSearchProvider extends BaseAPIProvider {
 
   constructor(config: ProviderConfig) {
     super('chatgptsearch', 'ai', config);
+    // Passing undefined to the SDK would implicitly read the server's key.
+    if (!config.apiKey?.trim()) throw new Error('A user API key is required.');
     this.client = new OpenAI({
       apiKey: config.apiKey,
-      baseURL: config.baseUrl,
+      baseURL: 'https://api.openai.com/v1',
+      organization: null,
+      project: null,
+      logLevel: 'off',
+      fetchOptions: { cache: 'no-store', redirect: 'error' },
       timeout: config.timeout,
       maxRetries: 0,
     });
@@ -60,7 +67,7 @@ export class ChatGPTSearchProvider extends BaseAPIProvider {
       }
 
       if (!(await this.checkRateLimit(request._userId))) {
-        throw new Error('Rate limit exceeded for chatgptsearch provider');
+        throw new ProviderHttpError(429);
       }
 
       const response = await this.retryRequest(async () => {
@@ -111,7 +118,7 @@ export class ChatGPTSearchProvider extends BaseAPIProvider {
         providerId: this.name,
         requestId,
         status: 'error',
-        error: (error as Error).message,
+        ...safeProviderFailure(error),
         responseTime,
         cost: 0,
         timestamp: new Date(),

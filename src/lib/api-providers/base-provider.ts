@@ -1,6 +1,7 @@
 import { APIResponse, ProviderConfig } from './types';
 import { consumeRateLimit } from '@/lib/rateLimit/rateLimit';
 import { logger } from '@/lib/logger';
+import { providerHttpStatus } from './failures';
 
 // Sentinel userId used when no per-user identity is provided. All such
 // callers share a single "global" bucket — convenient for health checks
@@ -86,12 +87,11 @@ export abstract class BaseAPIProvider {
       } catch (error) {
         lastError = error as Error;
 
-        const status = error instanceof ProviderHttpError ? error.status : undefined;
+        const status = providerHttpStatus(error);
         const isRetryable = status === undefined
           || status === 408
           || status === 409
           || status === 425
-          || status === 429
           || status >= 500;
         if (!isRetryable) throw lastError;
 

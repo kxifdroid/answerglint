@@ -7,7 +7,7 @@ import { useBrandContext } from '@/context/BrandContext';
 import { useToast } from '@/context/ToastContext';
 import { usePendingSingleQueries } from '@/context/PendingSingleQueriesContext';
 import { getFirebaseIdTokenWithRetry } from '@/utils/getFirebaseToken';
-import { getOpenRouterHeaders } from '@/lib/openRouterKey';
+import { useApiKey } from '@/context/ApiKeyContext';
 import { buildTrackedQueryIdentity } from '@/lib/queryResultUtils';
 import { brandQueriesQueryKey } from '@/hooks/useBrandQueries';
 import { USER_QUERY_CREDIT_COST } from '@/lib/billing/creditCosts';
@@ -39,6 +39,7 @@ export default function ProcessSingleQueryButton({
   className = '',
 }: ProcessSingleQueryButtonProps): React.ReactElement {
   const { user, userProfile, refreshUserProfile } = useAuthContext();
+  const { requestHeaders } = useApiKey();
   const { brands, refetchBrands } = useBrandContext();
   const { showError, showWarning } = useToast();
   const { addPending, removePending, getPending } = usePendingSingleQueries();
@@ -89,10 +90,11 @@ export default function ProcessSingleQueryButton({
 
       const response = await fetch('/api/user-query', {
         method: 'POST',
+        redirect: 'error',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${idToken}`,
-          ...getOpenRouterHeaders(),
+          ...requestHeaders(),
         },
         body: JSON.stringify({
           query: query.query,

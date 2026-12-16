@@ -1,4 +1,5 @@
 'use client';
+import { ManageApiKey } from '@/context/ApiKeyContext';
 
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -30,11 +31,12 @@ export default function Header({ title }: { title?: string }): React.ReactElemen
   }, []);
 
   return (
-    <header className="border-b border-border bg-background px-4 py-4 pl-16 shadow-sm sm:px-6 sm:pl-6">
-      <div className="flex items-center justify-between gap-4">
-        {title ? <h1 className="text-2xl font-bold text-foreground">{title}</h1> : <div />}
+    <header className="border-b border-border bg-background px-2 py-4 pl-16 shadow-sm sm:px-6 sm:pl-16 lg:pl-6">
+      <div className="flex flex-wrap items-center justify-between gap-1">
+        {title ? <h1 className="hidden text-2xl font-bold text-foreground lg:block">{title}</h1> : <div />}
 
-        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-1 sm:gap-3">
+          <ManageApiKey />
           <ThemeToggle />
           <div className="relative" ref={dropdownRef}>
             <button
@@ -42,7 +44,7 @@ export default function Header({ title }: { title?: string }): React.ReactElemen
               onClick={() => setIsBrandDropdownOpen((open) => !open)}
               aria-expanded={isBrandDropdownOpen}
               aria-haspopup="listbox"
-              className="flex w-[min(14rem,52vw)] min-w-0 items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 transition-colors hover:bg-accent sm:w-auto sm:min-w-[200px] sm:px-4"
+              className="flex w-[min(14rem,36vw)] min-w-0 items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 transition-colors hover:bg-accent sm:w-auto sm:min-w-[200px] sm:px-4"
             >
               {selectedBrand ? (
                 <>
@@ -102,7 +104,8 @@ export default function Header({ title }: { title?: string }): React.ReactElemen
 
           <Link
             href="/dashboard/add-brand/step-1"
-            className="flex items-center gap-2 rounded-full bg-primary/10 px-4 py-2 text-primary transition-colors hover:bg-primary/20"
+            aria-label="Add brand"
+            className="flex items-center gap-2 rounded-full bg-primary/10 px-2 sm:px-4 py-2 text-primary transition-colors hover:bg-primary/20"
           >
             <Plus className="h-4 w-4" />
             <span className="hidden text-sm sm:inline">Add brand</span>

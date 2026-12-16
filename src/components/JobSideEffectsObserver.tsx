@@ -71,7 +71,7 @@ export function JobSideEffectsObserver(): null {
         if (job.failedCount > 0) {
           deps.showWarning(
             'Processing completed with errors',
-            `${job.successfulCount} queries succeeded and ${job.failedCount} failed for ${brandName}. Credits were only used for successful queries.`,
+            `${job.successfulCount} queries succeeded and ${job.failedCount} failed for ${brandName}. ${job.errors.at(-1)?.message || 'App credits were only used for successful queries.'}`,
           );
         } else {
           deps.showSuccess(

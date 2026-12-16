@@ -3,10 +3,11 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getFirebaseIdTokenWithRetry } from '@/utils/getFirebaseToken';
-import { getOpenRouterHeaders } from '@/lib/openRouterKey';
+import { useApiKey } from '@/context/ApiKeyContext';
 
 export interface ReprocessingJob {
   id: string;
+  needsResume?: boolean;
   brandId: string;
   brandName: string;
   brandDomain: string;
@@ -75,6 +76,7 @@ export interface UseReprocessingJobReturn {
   processing: boolean;
   isSubmitting: boolean;
   startJob: (options?: StartJobOptions) => Promise<ReprocessingJob>;
+  resumeJob: () => Promise<ReprocessingJob | null>;
   cancelJob: () => Promise<ReprocessingJob | null>;
 }
 
@@ -84,19 +86,18 @@ export function reprocessingJobQueryKey(brandId: string | undefined) {
   return ['reprocessing-job', brandId] as const;
 }
 
-async function getProviderRequestHeaders(): Promise<Record<string, string>> {
+async function getAuthHeaders(): Promise<Record<string, string>> {
   const idToken = await getFirebaseIdTokenWithRetry(3, 1000);
   if (!idToken) {
     throw new Error('Failed to get authentication token. Please sign in again.');
   }
   return {
     Authorization: `Bearer ${idToken}`,
-    ...getOpenRouterHeaders(),
   };
 }
 
 async function fetchActiveJobForBrand(brandId: string): Promise<ReprocessingJob | null> {
-  const headers = await getProviderRequestHeaders();
+  const headers = await getAuthHeaders();
   const response = await fetch(
     `/api/reprocessing-jobs?brandId=${encodeURIComponent(brandId)}`,
     { headers },
@@ -105,11 +106,11 @@ async function fetchActiveJobForBrand(brandId: string): Promise<ReprocessingJob 
     throw new Error(`Failed to load reprocessing job (${response.status})`);
   }
   const payload = await response.json();
-  return (payload?.job as ReprocessingJob | null) ?? null;
+  return payload?.job ? { ...payload.job, needsResume: !!payload.needsResume } : null;
 }
 
 async function fetchJobById(jobId: string): Promise<ReprocessingJob> {
-  const headers = await getProviderRequestHeaders();
+  const headers = await getAuthHeaders();
   const response = await fetch(`/api/reprocessing-jobs/${jobId}`, {
     headers,
   });
@@ -121,7 +122,7 @@ async function fetchJobById(jobId: string): Promise<ReprocessingJob> {
   if (!job) {
     throw new Error('Server did not return a reprocessing job');
   }
-  return job;
+  return { ...job, needsResume: !!payload.needsResume };
 }
 
 function isActive(job: ReprocessingJob | null | undefined): boolean {
@@ -146,6 +147,7 @@ function deriveStatus(job: ReprocessingJob | null): ReprocessingJobStatus {
 function deriveMessage(job: ReprocessingJob | null): string {
   if (!job) return '';
   const brandName = job.brandName;
+  if (job.needsResume) return 'Resume analysis';
   if (job.status === 'queued') {
     return `Queued ${job.totalQueries} queries for ${brandName}...`;
   }
@@ -180,6 +182,7 @@ export function useReprocessingJob(
   callbacks?: UseReprocessingJobCallbacks,
 ): UseReprocessingJobReturn {
   const queryClient = useQueryClient();
+  const { requestHeaders } = useApiKey();
 
   // Single shared poll per brand. React Query dedupes subscribers by queryKey,
   // so 50 mounted ProcessQueriesButton instances for the same brand result in
@@ -219,12 +222,14 @@ export function useReprocessingJob(
       if (!brandId) {
         throw new Error('Cannot start reprocessing job — no brandId');
       }
-      const headers = await getProviderRequestHeaders();
+      const headers = await getAuthHeaders();
       const response = await fetch('/api/reprocessing-jobs', {
         method: 'POST',
+        redirect: 'error',
         headers: {
           'Content-Type': 'application/json',
           ...headers,
+          ...requestHeaders(),
         },
         body: JSON.stringify({
           brandId,
@@ -250,39 +255,41 @@ export function useReprocessingJob(
       if (!newJob) {
         throw new Error('Server did not return a reprocessing job');
       }
-      return newJob;
+      return { ...newJob, needsResume: !!payload.needsResume };
     },
     onSuccess: (newJob) => {
       queryClient.setQueryData(reprocessingJobQueryKey(brandId), newJob);
     },
   });
 
-  const cancelMutation = useMutation({
-    mutationFn: async (): Promise<ReprocessingJob | null> => {
+  const actionMutation = useMutation({
+    mutationFn: async (action: 'cancel' | 'resume'): Promise<ReprocessingJob | null> => {
       if (!brandId) return null;
       const current = queryClient.getQueryData(reprocessingJobQueryKey(brandId)) as
         | ReprocessingJob
         | null
         | undefined;
       if (!current) return null;
-      const headers = await getProviderRequestHeaders();
+      const headers = await getAuthHeaders();
       const response = await fetch(`/api/reprocessing-jobs/${current.id}`, {
         method: 'POST',
+        redirect: 'error',
         headers: {
           'Content-Type': 'application/json',
           ...headers,
+          ...(action === 'resume' ? requestHeaders() : {}),
         },
-        body: JSON.stringify({ action: 'cancel' }),
+        body: JSON.stringify({ action }),
       });
+      const payload = await response.json().catch(() => null);
       if (!response.ok) {
-        throw new Error(`Failed to cancel reprocessing job (${response.status})`);
+        throw new Error(payload?.error || `Failed to ${action} job (${response.status})`);
       }
-      const payload = await response.json();
       return (payload?.job as ReprocessingJob | undefined) ?? null;
     },
-    onSuccess: (cancelledJob) => {
-      if (cancelledJob) {
-        queryClient.setQueryData(reprocessingJobQueryKey(brandId), cancelledJob);
+    onSuccess: (updatedJob) => {
+      if (updatedJob) {
+        queryClient.setQueryData(reprocessingJobQueryKey(brandId), updatedJob);
       }
     },
   });
@@ -350,14 +357,16 @@ export function useReprocessingJob(
     (options?: StartJobOptions) => startMutation.mutateAsync(options),
     [startMutation],
   );
-  const cancelJob = useCallback(() => cancelMutation.mutateAsync(), [cancelMutation]);
+  const cancelJob = useCallback(() => actionMutation.mutateAsync('cancel'), [actionMutation]);
+  const resumeJob = useCallback(() => actionMutation.mutateAsync('resume'), [actionMutation]);
 
   return {
     job,
     status,
     message,
     processing: status === 'processing' || startMutation.isPending,
-    isSubmitting: startMutation.isPending,
+    isSubmitting: startMutation.isPending || actionMutation.isPending,
+    resumeJob,
     startJob,
     cancelJob,
   };

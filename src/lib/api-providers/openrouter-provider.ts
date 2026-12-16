@@ -1,4 +1,5 @@
 import { BaseAPIProvider, ProviderHttpError } from './base-provider';
+import { safeProviderFailure } from './failures';
 import type {
   APIResponse,
   NormalizedCitation,
@@ -40,7 +41,7 @@ interface OpenRouterResponse {
     };
   };
   error?: {
-    message?: string;
+    code?: number;
   };
 }
 
@@ -81,17 +82,19 @@ export class OpenRouterProvider extends BaseAPIProvider {
         throw new Error('Invalid request format');
       }
       if (!(await this.checkRateLimit(request._userId))) {
-        throw new Error(`Rate limit exceeded for ${this.providerId} provider`);
+        throw new ProviderHttpError(429);
       }
 
       const rawResponse = await this.retryRequest(async () => {
         const response = await fetch(OPENROUTER_API_URL, {
           method: 'POST',
+          cache: 'no-store',
+          redirect: 'error',
           headers: {
             Accept: 'application/json',
             'Content-Type': 'application/json',
             Authorization: `Bearer ${this.config.apiKey}`,
-            'X-Title': 'Genos',
+            'X-Title': 'AnswerGlint',
           },
           body: JSON.stringify({
             model: this.model,
@@ -124,12 +127,8 @@ export class OpenRouterProvider extends BaseAPIProvider {
         });
 
         const payload = await response.json().catch(() => null) as OpenRouterResponse | null;
-        if (!response.ok) {
-          throw new ProviderHttpError(
-            response.status,
-            payload?.error?.message || `OpenRouter request failed with HTTP ${response.status}`,
-          );
-        }
+        if (!response.ok) throw new ProviderHttpError(response.status);
+        if (payload?.error) throw new ProviderHttpError(payload.error.code ?? 400);
         if (!payload) throw new Error('OpenRouter returned an empty response');
         return payload;
       });
@@ -153,7 +152,7 @@ export class OpenRouterProvider extends BaseAPIProvider {
         providerId: this.providerId,
         requestId,
         status: 'error',
-        error: error instanceof Error ? error.message : 'OpenRouter request failed',
+        ...safeProviderFailure(error),
         responseTime: Date.now() - startTime,
         cost: 0,
         timestamp: new Date(),

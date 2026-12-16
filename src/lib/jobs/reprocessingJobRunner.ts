@@ -10,6 +10,7 @@ import {
 } from './reprocessingJobs';
 import { executePersistedUserQueryServer } from '@/lib/userQueryExecutionServer';
 import { logger } from '@/lib/logger';
+import { providerFailureForCode } from '@/lib/api-providers/failures';
 
 const MAX_ERROR_ITEMS = 25;
 
@@ -51,7 +52,7 @@ function publicJobErrorMessage(code?: string): string {
 
 export async function runReprocessingJob(
   jobId: string,
-  openRouterApiKey?: string,
+  apiKey: string,
 ): Promise<void> {
   const acquired = await acquireReprocessingJobRunner(jobId);
   if (!acquired.acquired || !acquired.job) {
@@ -109,7 +110,7 @@ export async function runReprocessingJob(
     try {
       payload = await executePersistedUserQueryServer({
         userId: job.userId,
-        openRouterApiKey,
+        apiKey,
         query: currentQuery.query,
         brandId: job.brandId,
         keyword: currentQuery.keyword,
@@ -172,7 +173,8 @@ export async function runReprocessingJob(
       currentIndex += 1;
       failedQueryIds = Array.from(new Set([...failedQueryIds, currentQuery.queryId]));
 
-      const errorMessage = publicJobErrorMessage(payload?.code);
+      const providerFailure = providerFailureForCode(payload?.code);
+      const errorMessage = providerFailure?.error ?? publicJobErrorMessage(payload?.code);
 
       errors = appendError(errors, {
         queryId: currentQuery.queryId,
@@ -194,6 +196,8 @@ export async function runReprocessingJob(
       });
 
       if (
+        providerFailure ||
+        payload?.code === 'ALL_PROVIDERS_FAILED_REFUND_FAILED' ||
         payload?.code === 'INSUFFICIENT_CREDITS' ||
         payload?.code === 'AUTHENTICATION_REQUIRED' ||
         payload?.code === 'CREDIT_DEDUCTION_FAILED' ||

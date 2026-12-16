@@ -1,4 +1,5 @@
 'use client';
+import { ManageApiKey } from '@/context/ApiKeyContext';
 
 import type { ReactNode } from 'react';
 import Link from 'next/link';
@@ -21,6 +22,7 @@ export default function AddBrandLayout({ children }: { children: ReactNode }) {
             Back to sign up
           </Link>
         )}
+        <ManageApiKey />
         <ThemeToggle />
       </div>
       {children}

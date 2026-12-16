@@ -1,4 +1,4 @@
-import { isOpenAIOnly } from '@/lib/ai-provider-config';
+import { requireProviderKey } from '@/lib/providerCredential';
 import { after, NextRequest, NextResponse } from 'next/server';
 import { authenticateApiRequest } from '@/lib/serverAuth';
 import { getBrandSql } from '@/lib/db/brands';
@@ -26,12 +26,6 @@ export async function GET(request: NextRequest) {
   if (!authResult) {
     return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
   }
-  if (!isOpenAIOnly() && !authResult.openRouterApiKey) {
-    return NextResponse.json(
-      { error: 'Add an OpenRouter API key to continue', code: 'OPENROUTER_KEY_REQUIRED' },
-      { status: 400 }
-    );
-  }
 
   try {
     const brandIdResult = z.string().trim().min(1).max(200).safeParse(
@@ -43,23 +37,10 @@ export async function GET(request: NextRequest) {
     const brandId = brandIdResult.data;
 
     const activeJob = await findActiveReprocessingJobForBrand(authResult.uid, brandId);
-    if (!activeJob) {
-      return NextResponse.json({ success: true, job: null });
-    }
-
-    if (shouldResumeReprocessingJob(activeJob)) {
-      after(async () => {
-        try {
-          await runReprocessingJob(activeJob.id, authResult.openRouterApiKey || undefined);
-        } catch (error) {
-          logger.error('Failed to resume reprocessing job', error);
-        }
-      });
-    }
-
     return NextResponse.json({
       success: true,
       job: activeJob,
+      needsResume: activeJob ? shouldResumeReprocessingJob(activeJob) : false,
     });
   } catch (error) {
     logger.error('Failed to load active reprocessing job', error);
@@ -73,12 +54,8 @@ export async function POST(request: NextRequest) {
     if (!authResult?.profile) {
       return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
     }
-    if (!isOpenAIOnly() && !authResult.openRouterApiKey) {
-      return NextResponse.json(
-        { error: 'Add an OpenRouter API key to continue', code: 'OPENROUTER_KEY_REQUIRED' },
-        { status: 400 }
-      );
-    }
+    const credential = requireProviderKey(request);
+    if ('failure' in credential) return credential.failure;
 
     const body = await request.json().catch(() => null);
     const parsedBody = createJobSchema.safeParse(body);
@@ -112,28 +89,6 @@ export async function POST(request: NextRequest) {
       }, { status: 402 });
     }
 
-    const existingActiveJob = await findActiveReprocessingJobForBrand(authResult.uid, brandId);
-    if (existingActiveJob) {
-      if (shouldResumeReprocessingJob(existingActiveJob)) {
-        after(async () => {
-          try {
-            await runReprocessingJob(
-              existingActiveJob.id,
-              authResult.openRouterApiKey || undefined,
-            );
-          } catch (error) {
-            logger.error('Failed to resume existing reprocessing job', error);
-          }
-        });
-      }
-
-      return NextResponse.json({
-        success: true,
-        job: existingActiveJob,
-        reusedExistingJob: true,
-      });
-    }
-
     const creation = await createReprocessingJob({
       userId: authResult.uid,
       brandId: brand.id,
@@ -143,18 +98,23 @@ export async function POST(request: NextRequest) {
       creditsRequired,
     });
 
-    after(async () => {
-      try {
-        await runReprocessingJob(creation.job.id, authResult.openRouterApiKey || undefined);
-      } catch (error) {
-        logger.error('Failed to run new reprocessing job', error);
-      }
-    });
+    // An older job may have a different query selection. Only resume it
+    // through its own explicit action, never incidentally on a new request.
+    if (!creation.reusedExistingJob) {
+      after(async () => {
+        try {
+          await runReprocessingJob(creation.job.id, credential.apiKey);
+        } catch (error) {
+          logger.error('Failed to run new reprocessing job', error);
+        }
+      });
+    }
 
     return NextResponse.json({
       success: true,
       job: creation.job,
       reusedExistingJob: creation.reusedExistingJob,
+      needsResume: creation.reusedExistingJob && shouldResumeReprocessingJob(creation.job),
     });
   } catch (error) {
     logger.error('Failed to create reprocessing job', error);

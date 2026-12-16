@@ -14,4 +14,4 @@ Security fixes are made on the default branch. Deployments should track the late
 
 ## Deployment responsibility
 
-Operators are responsible for protecting Firebase service credentials, the SQLite database and backups, OpenRouter keys, Sentry tokens, and service/admin secrets; applying migrations; and restricting infrastructure access. Browser-provided OpenRouter keys are kept in local storage and must never be persisted or logged by the application. Example values are placeholders only.
+Operators are responsible for protecting Firebase service credentials, the SQLite database and backups, provider credentials, Sentry tokens, and service/admin secrets. Operators also apply migrations and restrict infrastructure access. Users supply a key per tab for OpenAI or OpenRouter. Keep it in memory only and require HTTPS. Exclude the authorization and x-answerglint-api-key headers from proxy logs, telemetry and diagnostic captures. Example values are placeholders only.

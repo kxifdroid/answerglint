@@ -1,6 +1,7 @@
 import React from 'react';
 import { connection } from 'next/server';
-import { isOpenAIOnly } from '@/lib/ai-provider-config';
+import { configuredProvider } from '@/lib/ai-provider-config';
+import { ApiKeyProvider } from '@/context/ApiKeyContext';
 import { AuthContextProvider } from '@/context/AuthContext';
 import { ThemeProvider } from '@/context/ThemeContext';
 import { BrandContextProvider } from '@/context/BrandContext';
@@ -37,20 +38,22 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       */}
       <head />
       <body className="antialiased" suppressHydrationWarning>
-        <QueryProvider>
-          <ThemeProvider>
-            <AuthContextProvider openAIOnly={isOpenAIOnly()}>
-              <BrandContextProvider>
-                <ToastProvider>
-                  <PendingSingleQueriesProvider>
-                    <JobSideEffectsObserver />
-                    {children}
-                  </PendingSingleQueriesProvider>
-                </ToastProvider>
-              </BrandContextProvider>
-            </AuthContextProvider>
-          </ThemeProvider>
-        </QueryProvider>
+        <ThemeProvider>
+          <ApiKeyProvider provider={configuredProvider()}>
+            <QueryProvider>
+              <AuthContextProvider>
+                <BrandContextProvider>
+                  <ToastProvider>
+                    <PendingSingleQueriesProvider>
+                      <JobSideEffectsObserver />
+                      {children}
+                    </PendingSingleQueriesProvider>
+                  </ToastProvider>
+                </BrandContextProvider>
+              </AuthContextProvider>
+            </QueryProvider>
+          </ApiKeyProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

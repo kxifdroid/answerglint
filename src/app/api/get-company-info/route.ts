@@ -1,4 +1,5 @@
-import { isOpenAIOnly } from '@/lib/ai-provider-config';
+import { requireProviderKey } from '@/lib/providerCredential';
+import { providerFailureForResults } from '@/lib/api-providers/failures';
 import { NextRequest, NextResponse } from 'next/server';
 import { ProviderManager } from '@/lib/api-providers/provider-manager';
 import { APIRequest } from '@/lib/api-providers/types';
@@ -61,12 +62,8 @@ export async function POST(request: NextRequest) {
         { status: 401 }
       );
     }
-    if (!isOpenAIOnly() && !authResult.openRouterApiKey) {
-      return NextResponse.json(
-        { success: false, error: 'Add an OpenRouter API key to continue', code: 'OPENROUTER_KEY_REQUIRED' },
-        { status: 400 }
-      );
-    }
+    const credential = requireProviderKey(request);
+    if ('failure' in credential) return credential.failure;
 
     const body = await request.json().catch(() => null);
     const parsedInput = CompanyInfoInputSchema.safeParse(body);
@@ -161,7 +158,7 @@ export async function POST(request: NextRequest) {
     const prompt = buildCompanyInfoPrompt(domain, websiteMetadata || undefined);
     
     // Initialize provider manager
-    const providerManager = new ProviderManager(authResult.openRouterApiKey ?? undefined);
+    const providerManager = new ProviderManager(credential.apiKey);
     
     const preferredProviders = [
       'chatgptsearch',
@@ -171,7 +168,7 @@ export async function POST(request: NextRequest) {
     const availableProviders = new Set(providerManager.getAvailableProviders());
     const providers = preferredProviders.filter((provider) => availableProviders.has(provider));
     if (providers.length === 0) {
-      const error = isOpenAIOnly() ? 'Configure OPENAI_API_KEY on the server.' : 'No company-research provider is configured';
+      const error = 'No company-research provider is configured';
       await failExecution('NO_PROVIDERS_CONFIGURED', error, 503);
       return NextResponse.json(
         { success: false, error, code: 'NO_PROVIDERS_CONFIGURED' },
@@ -229,6 +226,12 @@ export async function POST(request: NextRequest) {
     
     if (successfulResults.length === 0) {
       const refundApplied = await refundReservation('all providers failed');
+      const failure = providerFailureForResults(result.results);
+      if (failure && refundApplied) {
+        const { code, error, httpStatus } = failure;
+        await failExecution(code, error, httpStatus);
+        return NextResponse.json({ success: false, code, error, refundApplied }, { status: httpStatus });
+      }
       const code = refundApplied ? 'ALL_PROVIDERS_FAILED' : 'ALL_PROVIDERS_FAILED_REFUND_FAILED';
       await failExecution(code, 'All AI providers failed to analyze the domain.', refundApplied ? 502 : 500);
       return NextResponse.json(

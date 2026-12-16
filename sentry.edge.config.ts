@@ -20,6 +20,7 @@ Sentry.init( {
   sendDefaultPii: false,
 
   beforeSend: redactSensitiveRequestHeaders,
+  beforeSendTransaction: redactSensitiveRequestHeaders,
 
   // Setting this option to true will print useful information to the console while you're setting up Sentry.
   debug: false,

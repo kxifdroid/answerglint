@@ -57,6 +57,7 @@ export interface APIResponse {
   status: 'success' | 'error' | 'timeout';
   data?: any;
   error?: string;
+  errorCode?: string;
   responseTime: number;
   cost: number;
   timestamp: Date;
