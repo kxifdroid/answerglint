@@ -85,12 +85,12 @@ export default function ApiKeyDialog({ provider, onSave, onClose, onRemove }: Pr
             </a>
           </div>
           <video className="aspect-video w-full rounded-xl bg-black" playsInline autoPlay controls
-            poster="/demo/answerglint.jpg" src={demoUrl} aria-label="iLovePDF walkthrough with sample data and instrumental music"
+            poster="/demo/answerglint.jpg" src={demoUrl} aria-label="Gallop Intelligence walkthrough with sample data and instrumental music"
             onCanPlay={() => setVideoState('ready')} onError={() => setVideoState('error')} />
           <div role="status" className="mt-3 text-sm text-muted-foreground">
             {videoState === 'loading' ? 'Loading video…' : videoState === 'error'
               ? 'The video could not load. Try opening it in a new tab.'
-              : 'Sample data for ilovepdf.com · No API credits used'}
+              : 'Sample data for gallopintelligence.ai · No API credits used'}
           </div>
           <button type="button" ref={back} onClick={() => setDemo(false)}
             className="mt-4 flex items-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground">
