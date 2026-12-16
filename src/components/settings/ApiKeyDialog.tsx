@@ -9,7 +9,29 @@ const providers = {
   openai: { name: 'OpenAI', url: 'https://platform.openai.com/api-keys', prefix: 'sk-' },
   openrouter: { name: 'OpenRouter', url: 'https://openrouter.ai/settings/keys', prefix: 'sk-or-v1-' },
 };
-const demoUrl = '/demo/answerglint.mp4';
+const demos = [
+  { name: 'iLovePDF', domain: 'ilovepdf.com', media: '/demo/answerglint' },
+  { name: 'Gallop', domain: 'gallopintelligence.ai', media: '/demo/gallop' },
+] as const;
+
+type Demo = typeof demos[number];
+
+function DemoButtons({ active, onSelect }: { active: Demo | null; onSelect: (demo: Demo) => void }) {
+  return (
+    <div role="group" aria-label="Choose a walkthrough" className="grid grid-cols-2 gap-2">
+      {demos.map((item) => (
+        <button key={item.domain} type="button" onClick={() => onSelect(item)}
+          aria-label={`Watch ${item.name} demo`} aria-pressed={active ? active === item : undefined}
+          className={`flex min-h-11 items-center justify-center gap-2 rounded-xl border px-2 py-2 text-sm font-semibold transition focus-visible:outline-primary ${active === item
+            ? 'border-primary bg-secondary text-primary'
+            : 'border-border hover:border-primary hover:bg-muted'}`}>
+          <CirclePlay size={18} className="shrink-0 text-primary" aria-hidden="true" />
+          {item.name}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 interface Props {
   provider: ApiProvider;
@@ -24,7 +46,8 @@ export default function ApiKeyDialog({ provider, onSave, onClose, onRemove }: Pr
   const input = useRef<HTMLInputElement>(null);
   const back = useRef<HTMLButtonElement>(null);
   const [showKey, setShowKey] = useState(false);
-  const [demo, setDemo] = useState(false);
+  const [demo, setDemo] = useState<Demo | null>(null);
+  const watching = demo !== null;
   const [videoState, setVideoState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [error, setError] = useState('');
   const [closing, setClosing] = useState(false);
@@ -40,10 +63,18 @@ export default function ApiKeyDialog({ provider, onSave, onClose, onRemove }: Pr
   }, []);
 
   useEffect(() => {
-    if (demo) back.current?.focus();
+    if (watching) back.current?.focus({ preventScroll: true });
     else if (window.matchMedia('(pointer: fine)').matches) input.current?.focus({ preventScroll: true });
     else dialog.current?.focus({ preventScroll: true });
-  }, [demo]);
+  }, [watching]);
+
+  function selectDemo(item: Demo) {
+    if (item === demo) return;
+    setShowKey(false);
+    setError('');
+    setVideoState('loading');
+    setDemo(item);
+  }
 
   function finish(action: () => void) {
     if (closing) return;
@@ -72,7 +103,7 @@ export default function ApiKeyDialog({ provider, onSave, onClose, onRemove }: Pr
     <dialog ref={dialog} aria-labelledby="key-title" data-sentry-block
       onCancel={(event) => {
         event.preventDefault();
-        if (demo) setDemo(false);
+        if (demo) setDemo(null);
         else if (onClose) finish(onClose);
       }}
       className={`key-dialog outline-none m-auto max-h-[94dvh] w-[94vw] overflow-y-auto rounded-3xl border border-border bg-card text-card-foreground shadow-2xl ${demo ? 'max-w-5xl' : 'max-w-[880px]'} ${closing ? 'key-leaving' : ''}`}>
@@ -80,19 +111,23 @@ export default function ApiKeyDialog({ provider, onSave, onClose, onRemove }: Pr
         <div className="p-3 sm:p-5">
           <div className="mb-4 flex items-center justify-between gap-2">
             <h2 id="key-title" className="font-semibold sm:text-lg">AnswerGlint demo</h2>
-            <a href={demoUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-sm text-primary hover:underline">
+            <a href={demo.media + '.mp4'} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-sm text-primary hover:underline">
               Open video <ArrowUpRight size={16} />
             </a>
           </div>
-          <video className="aspect-video w-full rounded-xl bg-black" playsInline autoPlay controls
-            poster="/demo/answerglint.jpg" src={demoUrl} aria-label="Gallop Intelligence walkthrough with sample data and instrumental music"
+          <div className="mb-3 max-w-sm">
+            <DemoButtons active={demo} onSelect={selectDemo} />
+          </div>
+          <video key={demo.domain} className="aspect-video w-full rounded-xl bg-black" playsInline autoPlay controls
+            poster={demo.media + '.jpg'} src={demo.media + '.mp4'}
+            aria-label={`${demo.name} walkthrough with sample data and instrumental music`}
             onCanPlay={() => setVideoState('ready')} onError={() => setVideoState('error')} />
           <div role="status" className="mt-3 text-sm text-muted-foreground">
             {videoState === 'loading' ? 'Loading video…' : videoState === 'error'
               ? 'The video could not load. Try opening it in a new tab.'
-              : 'Sample data for gallopintelligence.ai · No API credits used'}
+              : `Sample data for ${demo.domain} · No API credits used`}
           </div>
-          <button type="button" ref={back} onClick={() => setDemo(false)}
+          <button type="button" ref={back} onClick={() => setDemo(null)}
             className="mt-4 flex items-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground">
             <ArrowLeft size={16} /> Back to API key
           </button>
@@ -149,11 +184,10 @@ export default function ApiKeyDialog({ provider, onSave, onClose, onRemove }: Pr
               <button type="button" onClick={() => finish(onRemove)} className="mt-5 rounded-lg p-2 text-sm font-medium text-red-700 hover:bg-muted dark:text-red-300">Remove API key</button>
             ) : (
               <>
-                <div className="my-4 flex items-center gap-3 text-xs text-muted-foreground"><hr className="flex-1" />or<hr className="flex-1" /></div>
-                <button type="button" onClick={() => { setShowKey(false); setError(''); setVideoState('loading'); setDemo(true); }}
-                  className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-border px-2 py-3 text-sm font-medium transition hover:bg-muted">
-                  <CirclePlay size={19} className="shrink-0 text-primary" /> I don’t have an API key — Watch Demo
-                </button>
+                <div className="my-4 flex items-center gap-3 text-sm text-muted-foreground">
+                  <hr className="flex-1" /> No API key? Watch a demo <hr className="flex-1" />
+                </div>
+                <DemoButtons active={null} onSelect={selectDemo} />
               </>
             )}
           </div>
