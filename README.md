@@ -36,7 +36,7 @@ Copy `.env.example` to `.env.local`. Use `cp .env.example .env.local` on macOS o
 
 ### Bring your own key
 
-The welcome screen works before sign-in. **Watch Demo** plays [the iLovePDF walkthrough](public/demo/answerglint.mp4) with illustrative data and original music. Serve the MP4 and [poster](public/demo/answerglint.jpg) from the same origin under `/demo/` with HTTP byte-range support.
+The welcome screen works before sign-in. Choose the [iLovePDF](public/demo/answerglint.mp4) or [Gallop Intelligence](public/demo/gallop.mp4) walkthrough, then switch examples in the player. Both use sample data and original music. Serve the MP4s and matching JPEG posters from the same origin under `/demo/` with HTTP byte-range support.
 
 - For direct OpenAI, set `AI_PROVIDER=openai`. Optionally set `OPENAI_MODEL` (default `gpt-5.4-mini`). Users enter an [OpenAI key](https://platform.openai.com/api-keys).
 - For OpenRouter, leave `AI_PROVIDER` unset. Users enter an [OpenRouter key](https://openrouter.ai/settings/keys). Model overrides are listed in [.env.example](.env.example).
