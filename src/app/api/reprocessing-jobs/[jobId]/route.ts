@@ -1,4 +1,4 @@
-import { isOpenAIOnly } from '@/lib/ai-provider-config';
+import { requireProviderKey } from '@/lib/providerCredential';
 import { after, NextRequest, NextResponse } from 'next/server';
 import { authenticateApiRequest } from '@/lib/serverAuth';
 import {
@@ -34,25 +34,10 @@ export async function GET(
       return NextResponse.json({ error: 'Job not found' }, { status: 404 });
     }
 
-    if (shouldResumeReprocessingJob(job)) {
-      if (!isOpenAIOnly() && !authResult.openRouterApiKey) {
-        return NextResponse.json(
-          { error: 'Add an OpenRouter API key to resume this job', code: 'OPENROUTER_KEY_REQUIRED' },
-          { status: 400 }
-        );
-      }
-      after(async () => {
-        try {
-          await runReprocessingJob(job.id, authResult.openRouterApiKey || undefined);
-        } catch (error) {
-          logger.error('Failed to resume reprocessing job', error);
-        }
-      });
-    }
-
     return NextResponse.json({
       success: true,
       job,
+      needsResume: shouldResumeReprocessingJob(job),
     });
   } catch (error) {
     logger.error('Failed to load reprocessing job', error);
@@ -76,9 +61,29 @@ export async function POST(
   const jobId = parsedJobId.data;
 
   try {
-    const body = await request.json().catch(() => null);
-    if (!body || typeof body !== 'object' || Object.keys(body).length !== 1 || body.action !== 'cancel') {
+    const body = z.object({ action: z.enum(['cancel', 'resume']) }).strict()
+      .safeParse(await request.json().catch(() => null));
+    if (!body.success) {
       return NextResponse.json({ error: 'Unsupported action' }, { status: 400 });
+    }
+
+    if (body.data.action === 'resume') {
+      const credential = requireProviderKey(request);
+      if ('failure' in credential) return credential.failure;
+      const job = await getReprocessingJobForUser(jobId, authResult.uid);
+      if (!job) {
+        return NextResponse.json({ error: 'Job not found' }, { status: 404 });
+      }
+      if (shouldResumeReprocessingJob(job)) {
+        after(async () => {
+          try {
+            await runReprocessingJob(jobId, credential.apiKey);
+          } catch (error) {
+            logger.error('Failed to resume reprocessing job', error);
+          }
+        });
+      }
+      return NextResponse.json({ success: true, job, needsResume: false });
     }
 
     const job = await requestReprocessingJobCancellation(jobId, authResult.uid);

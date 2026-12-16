@@ -1,4 +1,3 @@
-// @ts-nocheck: standalone Node script, outside the Next.js application types.
 import assert from 'node:assert/strict';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
@@ -251,8 +250,9 @@ for (const { variant, rows } of summaries) {
   const worst = [...rows].sort((a, b) => Number(clean(a)) - Number(clean(b)) ||
     (relevance(a) ?? 0) - (relevance(b) ?? 0) || a.id.localeCompare(b.id)).slice(0, 3);
   for (const row of worst) {
-    const { queries, ...checks } = row.checks;
-    const failures = Object.entries(checks).filter(([, value]) => value === false).map(([key]) => key);
+    const failures = Object.entries(row.checks)
+      .filter(([key, value]) => key !== 'queries' && value === false)
+      .map(([key]) => key);
     const reason = parse(row.judges[0]?.text ?? '')?.reason ?? 'No usable judge score';
     lines.push(`- ${variant} / ${row.id} — ${failures.join(', ') || 'all deterministic checks passed'}. Relevance ${relevance(row) ?? '—'}. ${reason}`);
   }

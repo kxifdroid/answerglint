@@ -1,4 +1,6 @@
 import { isOpenAIOnly } from '@/lib/ai-provider-config';
+import { requireProviderKey } from '@/lib/providerCredential';
+import { providerFailureForResults } from '@/lib/api-providers/failures';
 import { createHash } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { ProviderManager } from '@/lib/api-providers/provider-manager';
@@ -63,12 +65,8 @@ export async function POST(request: NextRequest) {
   if (!authResult) {
     return NextResponse.json({ success: false, error: 'Authentication required' }, { status: 401 });
   }
-  if (!isOpenAIOnly() && !authResult.openRouterApiKey) {
-    return NextResponse.json(
-      { success: false, error: 'Add an OpenRouter API key to continue', code: 'OPENROUTER_KEY_REQUIRED' },
-      { status: 400 }
-    );
-  }
+  const credential = requireProviderKey(request);
+  if ('failure' in credential) return credential.failure;
 
   const body = await request.json().catch(() => null);
   const parsedInput = QueryGenerationInputSchema.safeParse(body);
@@ -142,11 +140,11 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const providerManager = new ProviderManager(authResult.openRouterApiKey ?? undefined);
+  const providerManager = new ProviderManager(credential.apiKey);
   const availableProviders = new Set(providerManager.getAvailableProviders());
   const providers = PREFERRED_PROVIDERS.filter((provider) => availableProviders.has(provider));
   if (providers.length === 0) {
-    const error = isOpenAIOnly() ? 'Configure OPENAI_API_KEY on the server.' : 'No query-generation provider is configured';
+    const error = 'No query-generation provider is configured';
     await failExecution('NO_PROVIDERS_CONFIGURED', error, 503);
     return NextResponse.json(
       { success: false, error, code: 'NO_PROVIDERS_CONFIGURED' },
@@ -224,6 +222,12 @@ export async function POST(request: NextRequest) {
     const refundApplied = await refundReservation(
       anyProviderSucceeded ? 'invalid provider response' : 'all providers failed'
     );
+    const failure = providerFailureForResults(result.results);
+    if (failure && refundApplied) {
+      const { code, error, httpStatus } = failure;
+      await failExecution(code, error, httpStatus);
+      return NextResponse.json({ success: false, code, error, refundApplied }, { status: httpStatus });
+    }
     const baseCode = anyProviderSucceeded ? 'INVALID_PROVIDER_RESPONSE' : 'ALL_PROVIDERS_FAILED';
     const code = refundApplied ? baseCode : `${baseCode}_REFUND_FAILED`;
     await failExecution(code, 'AI providers did not return valid search queries.', refundApplied ? 502 : 500);

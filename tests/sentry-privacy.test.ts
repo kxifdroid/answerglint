@@ -7,6 +7,7 @@ describe('Sentry request header privacy', () => {
       request: {
         headers: {
           Authorization: 'Bearer firebase-token',
+          'X-AnswerGlint-Api-Key': 'sk-proj-example',
           'X-OpenRouter-Api-Key': 'sk-or-v1-secret',
           Cookie: 'session=secret',
           Accept: 'application/json',
@@ -16,6 +17,7 @@ describe('Sentry request header privacy', () => {
 
     expect(redactSensitiveRequestHeaders(event).request?.headers).toEqual({
       Authorization: '[Filtered]',
+      'X-AnswerGlint-Api-Key': '[Filtered]',
       'X-OpenRouter-Api-Key': '[Filtered]',
       Cookie: '[Filtered]',
       Accept: 'application/json',

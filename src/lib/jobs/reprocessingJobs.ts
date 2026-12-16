@@ -560,20 +560,22 @@ export async function requestReprocessingJobCancellation(
     return null;
   }
 
+  // A paused job has no runner to observe the cancellation request.
+  // End it without asking for a provider key or resuming any queries.
   await sql(
     `
       update reprocessing_jobs
-      set cancellation_requested = true
-      where id = $1
+      set cancellation_requested = true,
+          status = case when runner_lease_expires_at is null or runner_lease_expires_at <= now()
+                        then 'cancelled' else status end,
+          cancelled_at = case when runner_lease_expires_at is null or runner_lease_expires_at <= now()
+                              then now() else cancelled_at end
+      where id = $1 and status in ('queued', 'processing')
     `,
     [jobId]
   );
 
-  return {
-    ...job,
-    cancellationRequested: true,
-    updatedAtMs: Date.now(),
-  };
+  return getReprocessingJobForUser(jobId, userId);
 }
 
 export async function completeReprocessingJob(args: {
@@ -611,10 +613,6 @@ export async function completeReprocessingJob(args: {
 export function shouldResumeReprocessingJob(job: ReprocessingJobClient): boolean {
   if (job.status !== 'queued' && job.status !== 'processing') {
     return false;
-  }
-
-  if (job.cancellationRequested) {
-    return true;
   }
 
   if (!job.runnerLeaseExpiresAtMs) {

@@ -1,3 +1,5 @@
+import { API_KEY_HEADER } from './apiKeyFormat';
+
 const SENSITIVE_REQUEST_HEADERS = new Set([
   'authorization',
   'cookie',
@@ -5,6 +7,7 @@ const SENSITIVE_REQUEST_HEADERS = new Set([
   'set-cookie',
   'x-admin-secret',
   'x-openrouter-api-key',
+  API_KEY_HEADER,
   'x-service-api-secret',
 ]);
 

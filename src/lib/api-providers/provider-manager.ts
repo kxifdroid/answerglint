@@ -1,7 +1,9 @@
 import { BaseAPIProvider } from './base-provider';
 import { createHash } from 'node:crypto';
 import { ChatGPTSearchProvider } from './chatgptsearch-provider';
-import { getConfiguredOpenAIKey, getConfiguredOpenAIModel, isOpenAIOnly } from '@/lib/ai-provider-config';
+import { configuredProvider, getConfiguredOpenAIModel, isOpenAIOnly } from '@/lib/ai-provider-config';
+import { isPlausibleApiKey } from '@/lib/apiKeyFormat';
+import { safeProviderFailure } from './failures';
 import { OpenRouterProvider } from './openrouter-provider';
 import {
   APIRequest,
@@ -15,7 +17,6 @@ import {
   setCachedProviderResponse,
 } from '@/lib/cache/providerResponseCache';
 import { logger } from '@/lib/logger';
-import { getConfiguredOpenRouterCredential } from '@/lib/openRouterCredential';
 
 type OpenRouterProviderName = 'chatgptsearch' | 'google-ai-overview' | 'perplexity';
 
@@ -28,21 +29,16 @@ export class ProviderManager {
   private providers: Map<string, BaseAPIProvider> = new Map();
   private activeJobs: Map<string, Promise<JobResult>> = new Map();
 
-  constructor(private readonly openRouterApiKey = getConfiguredOpenRouterCredential() || '') {
-    this.initializeProviders();
-  }
-
-  private initializeProviders() {
+  constructor(private readonly apiKey: string) {
+    if (!apiKey || !isPlausibleApiKey(apiKey, configuredProvider())) {
+      throw new Error('A user API key for this provider is required.');
+    }
     if (isOpenAIOnly()) {
-      const apiKey = getConfiguredOpenAIKey();
-      if (apiKey) {
-        this.providers.set('chatgptsearch', new ChatGPTSearchProvider({
-          apiKey,
-          baseUrl: 'https://api.openai.com/v1',
-          timeout: 45_000,
-          retryAttempts: 3,
-        }));
-      }
+      this.providers.set('chatgptsearch', new ChatGPTSearchProvider({
+        apiKey,
+        timeout: 45_000,
+        retryAttempts: 3,
+      }));
       return;
     }
 
@@ -56,27 +52,25 @@ export class ProviderManager {
   }
 
   private getProviderConfigs(): OpenRouterProviderConfig[] {
-    if (!this.openRouterApiKey) return [];
-
     return [
       {
         name: 'chatgptsearch',
         model: process.env.OPENROUTER_OPENAI_MODEL || 'openai/gpt-5.4-mini',
-        apiKey: this.openRouterApiKey,
+        apiKey: this.apiKey,
         timeout: 45_000,
         retryAttempts: 3,
       },
       {
         name: 'google-ai-overview',
         model: process.env.OPENROUTER_GOOGLE_MODEL || 'google/gemini-3.1-flash-lite',
-        apiKey: this.openRouterApiKey,
+        apiKey: this.apiKey,
         timeout: 45_000,
         retryAttempts: 3,
       },
       {
         name: 'perplexity',
         model: process.env.OPENROUTER_PERPLEXITY_MODEL || 'perplexity/sonar-pro',
-        apiKey: this.openRouterApiKey,
+        apiKey: this.apiKey,
         timeout: 45_000,
         retryAttempts: 3,
       },
@@ -222,14 +216,18 @@ export class ProviderManager {
         const providerRequest = this.transformRequestForProvider(request, provider);
 
         const result = await provider.execute(providerRequest);
+        // Reject even a successful response if a provider echoed its header.
+        // No raw key should reach the cache, execution ledger or browser.
+        if (JSON.stringify(result).includes(this.apiKey)) {
+          throw new Error('Unexpected provider response');
+        }
         return result;
       } catch (error) {
-        logger.error(`Provider ${providerName} execution failed`, error);
         return {
           providerId: providerName,
           requestId: request.id,
           status: 'error',
-          error: (error as Error).message,
+          ...safeProviderFailure(error),
           responseTime: 0,
           cost: 0,
           timestamp: new Date(),

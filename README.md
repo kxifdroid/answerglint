@@ -11,7 +11,7 @@
 
 ## What you can do
 
-1. **Set up a brand.** Sign in with Google or email and password, enter a public website, and review the suggested company profile, topics, and competitors.
+1. **Set up a brand.** Enter your provider key, sign in with Google or email and password, enter a public website, and review the suggested company profile, topics, and competitors.
 2. **Build a query list.** Generate or write your own prompts across Awareness, Interest, Consideration, and Purchase. For a running-shoe brand, a prompt might be “Which running shoes are best for daily training?”
 3. **Run and compare.** Process one query or a resumable batch. Inspect the saved answers and citations, compare brand and competitor mentions, and export citation data to CSV.
 
@@ -34,21 +34,18 @@ Copy `.env.example` to `.env.local`. Use `cp .env.example .env.local` on macOS o
 3. Set `FIREBASE_CLIENT_EMAIL` and `FIREBASE_PRIVATE_KEY` from the same project's Admin service-account JSON. Keep the JSON and private key outside Git. Leave the emulator settings disabled when using real Firebase Authentication.
 4. Choose one of the provider configurations below.
 
-### Direct OpenAI
+### Bring your own key
 
-Add these values to `.env.local`:
+The welcome screen works before sign-in. **Watch Demo** plays [the iLovePDF walkthrough](public/demo/answerglint.mp4) with illustrative data and original music. Serve the MP4 and [poster](public/demo/answerglint.jpg) from the same origin under `/demo/` with HTTP byte-range support.
 
-```dotenv
-AI_PROVIDER=openai
-OPENAI_API_KEY=your_openai_api_key
-OPENAI_MODEL=gpt-6-luna
-```
+- For direct OpenAI, set `AI_PROVIDER=openai`. Optionally set `OPENAI_MODEL` (default `gpt-5.4-mini`). Users enter an [OpenAI key](https://platform.openai.com/api-keys).
+- For OpenRouter, leave `AI_PROVIDER` unset. Users enter an [OpenRouter key](https://openrouter.ai/settings/keys). Model overrides are listed in [.env.example](.env.example).
 
-The key stays on the server. Direct OpenAI handles company research, query generation, and tracked query execution. Query generation uses structured output with web search off. Tracked queries can use OpenAI web search and store the returned citations. If `OPENAI_MODEL` is omitted, the app uses `gpt-5.4-mini`.
+Remove old provider secrets from the deployment environment. Neither service callers nor users get a server fallback. The standalone eval CLI is separate from the web app and requires its own explicit configuration. The browser checks format locally. A provider can still reject a well-formed key during the first requested operation.
 
-### OpenRouter
+The tab keeps the key in memory until reload, sign-out, account change or removal. **Manage API Key** replaces or removes it. Website analysis, query generation, single runs, batch starts and explicit resumes send `x-answerglint-api-key` alongside normal authentication. The server forwards it to the configured provider. Polling and cancellation omit it. Running jobs may keep using the key in memory until stopped or finished, even after the tab closes. A stalled job needs an explicit resume using the current key.
 
-Leave `AI_PROVIDER` unset and enter an OpenRouter API key in the dashboard after sign-in. Depending on the workflow, the app can use OpenAI, Google Gemini, and Perplexity through OpenRouter. Model overrides are listed in [.env.example](.env.example).
+Use HTTPS in deployment. Only use loopback HTTP for local development with test credentials. Exclude credential headers from any proxy, hosting, debugging and access logs. A person controlling the browser or server can inspect an in-flight request. Use dedicated, restricted keys and monitor provider spending.
 
 ### Start the server
 

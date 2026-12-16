@@ -1,4 +1,4 @@
-import { isOpenAIOnly } from '@/lib/ai-provider-config';
+import { providerFailureForResults } from '@/lib/api-providers/failures';
 import { ProviderManager } from '@/lib/api-providers/provider-manager';
 import { getAppUserProfileByFirebaseUid } from '@/lib/db/appUsers';
 import { persistOneQueryResultSql } from '@/lib/db/queryResults';
@@ -24,7 +24,7 @@ const PREFERRED_PROVIDERS = ['chatgptsearch', 'google-ai-overview', 'perplexity'
 
 export interface ExecuteUserQueryServerArgs {
   userId: string;
-  openRouterApiKey?: string;
+  apiKey: string;
   query: string;
   persistResult?: boolean;
   brandId?: string;
@@ -117,7 +117,7 @@ export type UserQueryWorkflowResult = ModalQueryResult | UserQueryWorkflowError;
 
 export interface ExecutePersistedUserQueryServerArgs {
   userId: string;
-  openRouterApiKey?: string;
+  apiKey: string;
   query: string;
   brandId: string;
   keyword?: string;
@@ -212,7 +212,7 @@ export async function executeUserQueryServer(
   const startTime = Date.now();
   const {
     userId,
-    openRouterApiKey,
+    apiKey,
     query,
     persistResult = false,
     brandId,
@@ -349,7 +349,7 @@ export async function executeUserQueryServer(
       });
     }
 
-    const providerManager = new ProviderManager(openRouterApiKey);
+    const providerManager = new ProviderManager(apiKey);
     const availableProviders = new Set(providerManager.getAvailableProviders());
     const selectedProviders = PREFERRED_PROVIDERS.filter((provider) => availableProviders.has(provider));
 
@@ -357,7 +357,7 @@ export async function executeUserQueryServer(
       await failExecution('NO_PROVIDERS_CONFIGURED', 'No AI providers are configured.', 503);
       return nowError({
         code: 'NO_PROVIDERS_CONFIGURED',
-        error: isOpenAIOnly() ? 'Configure OPENAI_API_KEY on the server.' : 'An OpenRouter API key is required to run AI provider requests.',
+        error: 'No AI providers are configured.',
         httpStatus: 503,
         totalTime: Date.now() - startTime,
       });
@@ -415,6 +415,11 @@ export async function executeUserQueryServer(
       const refundApplied = !skipBilling && reservedExecutionRequestId !== null
         && await refundReservedCredits('all providers failed');
       const refundSucceeded = skipBilling || refundApplied;
+      const failure = providerFailureForResults(jobResult.results);
+      if (failure && refundSucceeded) {
+        await failExecution(failure.code, failure.error, failure.httpStatus, refundApplied);
+        return nowError({ ...failure, refundApplied, totalTime: Date.now() - startTime });
+      }
       const code = refundSucceeded
         ? 'ALL_PROVIDERS_FAILED'
         : 'ALL_PROVIDERS_FAILED_REFUND_FAILED';

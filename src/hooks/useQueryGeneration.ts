@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { CompanyInfo } from '@/lib/get-company-info';
 import type { GeneratedQuery } from '@/lib/queryGeneration';
 import { getFirebaseIdTokenWithRetry } from '@/utils/getFirebaseToken';
-import { getOpenRouterHeaders } from '@/lib/openRouterKey';
+import { useApiKey } from '@/context/ApiKeyContext';
 import { useAuthContext } from '@/context/AuthContext';
 
 interface QueryGenerationResult {
@@ -21,6 +21,7 @@ interface QueryGenerationState {
 
 export function useQueryGeneration() {
   const { refreshUserProfile } = useAuthContext();
+  const { requestHeaders } = useApiKey();
   const [queryState, setQueryState] = useState<QueryGenerationState>({
     loading: false,
     result: null,
@@ -37,10 +38,11 @@ export function useQueryGeneration() {
       const clientRequestId = crypto.randomUUID();
       const response = await fetch('/api/generate-queries', {
         method: 'POST',
+        redirect: 'error',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${idToken}`,
-          ...getOpenRouterHeaders(),
+          ...requestHeaders(),
         },
         body: JSON.stringify({ company, clientRequestId }),
       });

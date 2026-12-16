@@ -28,7 +28,6 @@ function isConfigured(name) {
 const clientUsesAuthEmulator = process.env.NEXT_PUBLIC_USE_FIREBASE_EMULATOR === 'true';
 const serverAuthEmulatorHost = process.env.FIREBASE_AUTH_EMULATOR_HOST?.trim();
 const openAIOnly = process.env.AI_PROVIDER?.trim() === 'openai';
-const optionalOpenRouterKey = process.env.OPENROUTER_API_KEY?.trim();
 const isProduction = process.env.NODE_ENV === 'production';
 
 if (isProduction || !serverAuthEmulatorHost) {
@@ -64,17 +63,6 @@ if (
 ) {
   missing.push('FIREBASE_AUTH_EMULATOR_HOST must use a loopback host and explicit port');
 }
-if (
-  optionalOpenRouterKey
-  && !/^sk-or-v1-[A-Za-z0-9_-]{16,}$/.test(optionalOpenRouterKey)
-) {
-  missing.push('OPENROUTER_API_KEY must be a current OpenRouter API key when configured');
-}
-
-if (openAIOnly && !isConfigured('OPENAI_API_KEY')) {
-  missing.push('OPENAI_API_KEY');
-}
-
 const sqlitePath = process.env.SQLITE_PATH?.trim();
 if (isProduction && sqlitePath && !path.isAbsolute(sqlitePath)) {
   missing.push('SQLITE_PATH must be absolute in production');
@@ -104,11 +92,7 @@ for (const name of required) {
   console.log(`${missing.includes(name) ? 'MISSING' : 'OK'}  ${name}`);
 }
 
-console.log(
-  openAIOnly ? '\nOpenAI: server key required at runtime' : `\nOpenRouter: browser key required at runtime${
-    isConfigured('OPENROUTER_API_KEY') ? '; trusted-service fallback configured' : ''
-  }`
-);
+console.log(`\n${openAIOnly ? 'OpenAI' : 'OpenRouter'} requires a user key per AI request.`);
 
 if (missing.length > 0) {
   console.error(`\nConfiguration incomplete: ${missing.join(', ')}`);

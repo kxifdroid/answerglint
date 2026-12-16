@@ -1,4 +1,5 @@
-import { isOpenAIOnly } from '@/lib/ai-provider-config';
+import { API_KEY_HEADER } from '@/lib/apiKeyFormat';
+import { requireProviderKey } from '@/lib/providerCredential';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import {
@@ -15,7 +16,6 @@ import {
   type UserQueryWorkflowResult,
 } from '@/lib/userQueryExecutionServer';
 import { logger } from '@/lib/logger';
-import { getConfiguredOpenRouterCredential } from '@/lib/openRouterCredential';
 
 export const maxDuration = 300;
 
@@ -59,7 +59,7 @@ const UserQueryRequestSchema = z.object({
 
 async function authenticateUserQueryRequest(
   request: NextRequest
-): Promise<{ uid: string; isService: boolean; openRouterApiKey?: string } | null> {
+): Promise<{ uid: string; isService: boolean } | null> {
   const token = parseBearerToken(request);
   const serviceSecret = configuredServiceSecret(process.env.SERVICE_API_SECRET);
 
@@ -80,7 +80,6 @@ async function authenticateUserQueryRequest(
     return {
       uid: serviceUserId,
       isService: true,
-      openRouterApiKey: getConfiguredOpenRouterCredential(),
     };
   }
 
@@ -92,7 +91,6 @@ async function authenticateUserQueryRequest(
   return {
     uid: authResult.uid,
     isService: false,
-    openRouterApiKey: authResult.openRouterApiKey || undefined,
   };
 }
 
@@ -125,16 +123,8 @@ async function handlePost(request: NextRequest) {
     );
   }
 
-  if (!isOpenAIOnly() && !authResult.openRouterApiKey) {
-    return NextResponse.json(
-      {
-        success: false,
-        error: 'Add an OpenRouter API key to continue.',
-        code: 'OPENROUTER_KEY_REQUIRED',
-      },
-      { status: 400 }
-    );
-  }
+  const credential = requireProviderKey(request);
+  if ('failure' in credential) return credential.failure;
 
   const body = await request.json().catch(() => null);
   const parsedInput = UserQueryRequestSchema.safeParse(body);
@@ -184,7 +174,7 @@ async function handlePost(request: NextRequest) {
 
   const result = await executeUserQueryServer({
     userId: authResult.uid,
-    openRouterApiKey: authResult.openRouterApiKey,
+    apiKey: credential.apiKey,
     ...parsedInput.data,
     skipBilling,
   });
@@ -225,7 +215,7 @@ export async function GET() {
         description: 'Submit a query to configured user-query providers.',
         headers: {
           Authorization: 'Bearer <firebase-id-token>',
-          'X-OpenRouter-Api-Key': '<browser-openrouter-key>',
+          [API_KEY_HEADER]: '<user-provider-api-key>',
           'Content-Type': 'application/json',
         },
         body: {
@@ -240,6 +230,10 @@ export async function GET() {
     },
     errorCodes: {
       AUTHENTICATION_REQUIRED: 'Missing or invalid bearer token',
+      API_KEY_REQUIRED: 'Missing or malformed provider key',
+      PROVIDER_KEY_INVALID: 'Provider rejected the supplied key',
+      PROVIDER_QUOTA_EXCEEDED: 'Provider has insufficient credit or quota',
+      PROVIDER_RATE_LIMITED: 'Provider request limit exceeded',
       INVALID_REQUEST: 'Request body failed validation',
       RATE_LIMITED: 'Per-user endpoint rate limit exceeded',
       REQUEST_IN_PROGRESS: 'The same idempotency key is currently processing',

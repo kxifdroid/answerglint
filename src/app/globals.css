@@ -117,3 +117,29 @@ body {
 .animate-fade-in {
   animation: fade-in 0.2s ease-out;
 }
+
+.key-canvas {
+  background:
+    radial-gradient(ellipse at 9% 2%, rgb(var(--primary) / .16), transparent 54%),
+    radial-gradient(ellipse at 92% 90%, rgb(var(--primary) / .13), transparent 52%),
+    radial-gradient(rgb(var(--primary) / .13) 1px, transparent 1.2px) 50% 50% / 24px 24px,
+    rgb(var(--muted));
+}
+.key-intro {
+  background:
+    radial-gradient(ellipse at 100% 0%, rgb(var(--primary) / .13), transparent 64%),
+    rgb(var(--secondary));
+}
+body:has(.key-dialog[open]) { overflow: hidden; }
+.key-dialog::backdrop {
+  background: rgb(15 23 42 / .10);
+  backdrop-filter: blur(3px);
+}
+@keyframes key-enter {
+  from { opacity: 0; transform: translateY(10px) scale(.985); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .key-dialog[open] { animation: key-enter .24s ease-out; }
+  .key-dialog.key-leaving { animation: key-enter .15s ease-in reverse forwards; }
+}
